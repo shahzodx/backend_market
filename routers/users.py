@@ -20,8 +20,8 @@ def test_db(db: Session = Depends(get_db)):
 
 
 @router.get("", response_model=list[UserResponse])
-async def get_users():
-    return get_all_users()
+def get_users(db: Session = Depends(get_db)):
+    return get_all_users(db=db)
 
 
 @router.post(
@@ -29,25 +29,28 @@ async def get_users():
     status_code=201,
     response_model=UserResponse,
 )
-async def post_user(user: UserCreate):
-    result = post_user_service(user)
+def post_user(user: UserCreate, db: Session = Depends(get_db)):
+    result = post_user_service(db=db, user=user)
     if result is None:
         raise HTTPException(status_code=409, detail="Email already exists")
     return result
 
 
 @router.put("/{user_id}", response_model=UserResponse)
-async def put_user(user_id: int, user: UserCreate):
-    result = put_user_service(user=user, user_id=user_id)
+def put_user(user_id: int, user: UserCreate, db: Session = Depends(get_db)):
+    try:
+        result = put_user_service(db=db, user=user, user_id=user_id)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     if result is None:
-        raise HTTPException(status_code=404, detail="user not found")
+        raise HTTPException(status_code=404, detail="User not found")
     return result
 
 
 @router.patch("/{user_id}", response_model=UserResponse)
-async def patch_user(user_id: int, user: UserUpdate):
+def patch_user(user_id: int, user: UserUpdate, db: Session = Depends(get_db)):
     try:
-        result = patch_user_service(user=user, user_id=user_id)
+        result = patch_user_service(db=db, user=user, user_id=user_id)
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     if result is None:
@@ -56,7 +59,7 @@ async def patch_user(user_id: int, user: UserUpdate):
 
 
 @router.delete("/{user_id}", status_code=204)
-async def delete_user(user_id: int):
-    result = delete_user_service(user_id=user_id)
+def delete_user(user_id: int, db: Session = Depends(get_db)):
+    result = delete_user_service(db=db, user_id=user_id)
     if not result:
         raise HTTPException(status_code=404, detail="User not found")
