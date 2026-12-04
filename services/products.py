@@ -1,4 +1,4 @@
-from schemas.products import ProductCreate
+from schemas.products import ProductCreate, ProductUpdate
 
 products = [
     {"id": 1, "name": "iPhone", "category": "phone", "price": 1000},
@@ -49,3 +49,12 @@ def delete_product_service(product_id: int) -> bool:
             products.pop(index)
             return True
     return False
+
+
+def patch_product_service(product_id: int, product: ProductUpdate):
+    for p in products:
+        if p["id"] == product_id:
+            updated_data = product.model_dump(exclude_unset=True)
+            p.update(updated_data)
+            return p
+    return None

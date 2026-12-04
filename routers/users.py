@@ -1,68 +1,55 @@
 from fastapi import APIRouter, HTTPException
 
-from schemas.users import *
+from schemas.users import UserCreate, UserResponse, UserUpdate
+from services.users import (
+    delete_user_service,
+    get_all_users,
+    patch_user_service,
+    post_user_service,
+    put_user_service,
+)
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
-users = [
-    {"id": 1, "name": "Ali", "age": 18},
-    {"id": 2, "name": "Umar", "age": 20},
-    {"id": 3, "name": "Hasan", "age": 18},
-    {"id": 4, "name": "Aziz", "age": 25},
-]
-
-
-@router.get("")
-async def get_users(age: int | None = None):
-    if age is not None:
-        return [user for user in users if user["age"] == age]
-    return users
+@router.get("", response_model=list[UserResponse])
+async def get_users():
+    return get_all_users()
 
 
 @router.post(
     "",
     status_code=201,
+    response_model=UserResponse,
 )
 async def post_user(user: UserCreate):
-
-    if any(u.get("email") == user.email for u in users):
+    result = post_user_service(user)
+    if result is None:
         raise HTTPException(status_code=409, detail="Email already exists")
-
-    new_user = user.model_dump()
-
-    new_user["id"] = max((u["id"] for u in users), default=0) + 1
-
-    users.append(new_user)
-
-    return new_user
+    return result
 
 
-@router.put("/{user_id}")
+@router.put("/{user_id}", response_model=UserResponse)
 async def put_user(user_id: int, user: UserCreate):
-    for index, u in enumerate(users):
-        if u["id"] == user_id:
-            updated_user = user.model_dump()
-            updated_user["id"] = user_id
-            users[index] = updated_user
-            return updated_user
-    raise HTTPException(status_code=404, detail="user not found")
+    result = put_user_service(user=user, user_id=user_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="user not found")
+    return result
 
 
-@router.patch("/{user_id}")
+@router.patch("/{user_id}", response_model=UserResponse)
 async def patch_user(user_id: int, user: UserUpdate):
-    for u in users:
-        if u["id"] == user_id:
-            data_user = user.model_dump(exclude_unset=True)
-            u.update(data_user)
-            return u
-    raise HTTPException(status_code=404, detail="User not found")
+    try:
+        result = patch_user_service(user=user, user_id=user_id)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return result
 
 
 @router.delete("/{user_id}", status_code=204)
 async def delete_user(user_id: int):
-    for index, user in enumerate(users):
-        if user["id"] == user_id:
-            users.pop(index)
-            return
-    raise HTTPException(status_code=404, detail="User not found")
+    result = delete_user_service(user_id=user_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="User not found")

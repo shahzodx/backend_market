@@ -9,14 +9,16 @@ class UserCreate(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=2, max_length=50)
-    age: int | None = Field(default=None, ge=18, le=100)
-    email: str | None = Field(default=None, min_length=5, max_length=100)
-    is_active: bool | None = Field(default=True)
+    # Fields may be omitted for PATCH, but explicitly passing null is invalid.
+    name: str = Field(default=None, min_length=2, max_length=50)  # type: ignore[assignment]
+    age: int = Field(default=None, ge=18, le=100)  # type: ignore[assignment]
+    email: str = Field(default=None, min_length=5, max_length=100)  # type: ignore[assignment]
+    is_active: bool = Field(default=None)  # type: ignore[assignment]
 
 
 class UserResponse(BaseModel):
     id: int
     name: str
+    age: int
     email: str
     is_active: bool
