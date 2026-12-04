@@ -11,3 +11,5 @@ app.include_router(router=users_router)
 @app.get("/check")
 async def check_handler():
     return {"message": "ok"}
+
+
