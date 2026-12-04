@@ -1,5 +1,7 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
 
+from database import get_db
 from schemas.users import UserCreate, UserResponse, UserUpdate
 from services.users import (
     delete_user_service,
@@ -10,6 +12,11 @@ from services.users import (
 )
 
 router = APIRouter(prefix="/users", tags=["Users"])
+
+
+@router.get("/test-db")
+def test_db(db: Session = Depends(get_db)):
+    return {"message": "Database session created"}
 
 
 @router.get("", response_model=list[UserResponse])
@@ -51,5 +58,5 @@ async def patch_user(user_id: int, user: UserUpdate):
 @router.delete("/{user_id}", status_code=204)
 async def delete_user(user_id: int):
     result = delete_user_service(user_id=user_id)
-    if result is None:
+    if not result:
         raise HTTPException(status_code=404, detail="User not found")

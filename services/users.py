@@ -59,8 +59,7 @@ def put_user_service(user: UserCreate, user_id: int):
 
     normalized_email = user.email.lower()
     email_taken = any(
-        u["id"] != user_id and u["email"].lower() == normalized_email
-        for u in users
+        u["id"] != user_id and u["email"].lower() == normalized_email for u in users
     )
     if email_taken:
         raise ValueError("User with this email already exists")
@@ -87,9 +86,9 @@ def patch_user_service(user: UserUpdate, user_id: int):
     return None
 
 
-def delete_user_service(user_id: int):
+def delete_user_service(user_id: int) -> bool:
     for index, u in enumerate(users):
         if u["id"] == user_id:
-            result = users.pop(index)
-            return result
-    return None
+            users.pop(index)
+            return True
+    return False
